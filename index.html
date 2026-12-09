@@ -21,7 +21,7 @@
 --ink:light-dark(#000000,#ffffff);--mute:light-dark(#6e6e73,#8e8e93);--sep:light-dark(#d1d1d6,#38383a);
 --accent:light-dark(#3a4ee0,#6f7dff);--accent-soft:light-dark(#e7e9fd,#1d2150);
 --green:light-dark(#1f9d55,#32d74b);--green-soft:light-dark(#dff5e7,#123a1e);--amber:light-dark(#b97800,#ffd60a);--red:light-dark(#d70015,#ff453a);
---bjj:light-dark(#0a74e8,#409cff);--bjj-soft:light-dark(#e1efff,#0f2a4a);--bar:light-dark(rgba(249,249,249,.92),rgba(22,22,22,.92))}
+--bjj:light-dark(#0a74e8,#409cff);--bjj-soft:light-dark(#e1efff,#0f2a4a);--miss:light-dark(#fde3e1,#3b1613);--bar:light-dark(rgba(249,249,249,.92),rgba(22,22,22,.92))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 [hidden]{display:none!important}
@@ -54,9 +54,16 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .day{display:grid;justify-items:center;gap:4px;padding:8px 0;border-radius:12px;background:var(--cell2);font-size:12px;color:var(--mute);font-weight:600}
 .day b{font-size:16px;color:var(--ink)}
 .day i{width:8px;height:8px;border-radius:50%;background:transparent}
+.day{background:var(--cell)}
 .day.str i{background:var(--green)}.day.act i{background:var(--bjj)}
+.day.pw{background:var(--green-soft);color:var(--green)}.day.pw b{color:var(--green)}
+.day.pb{background:var(--bjj-soft);color:var(--bjj)}.day.pb b{color:var(--bjj)}
+.day.dw{background:var(--green);color:#fff}.day.db{background:var(--bjj);color:#fff}.day.dw b,.day.db b{color:#fff}
+.day.dw.db{background:linear-gradient(135deg,var(--green) 50%,var(--bjj) 50%)}
+.day.mw{background:var(--miss);color:var(--red)}.day.mw b{color:var(--red)}
 .day.today{outline:2px solid var(--accent);outline-offset:-2px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mute)}
+.legend span.nod::before{display:none}
 .legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--c)}
 /* session */
 .ex{padding:14px 16px;border-bottom:.5px solid var(--sep)}
@@ -114,6 +121,13 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .cd.out{background:none;color:transparent}
 .cd.pre{opacity:.35}
 .cd.today{outline:2px solid var(--accent);outline-offset:-2px}
+.cd{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+.cd.press{transform:scale(.9)}
+.cd.pw{background:var(--green-soft);color:var(--green)}
+.cd.pb{background:var(--bjj-soft);color:var(--bjj)}
+.cd.mw{background:var(--miss);color:var(--red)}
+.cd.mb{background:var(--bjj-soft);color:var(--bjj);opacity:.55}
+.cd.ov::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
 .cd.w{background:var(--green);color:#fff}
 .cd.b{background:var(--bjj);color:#fff}
 .cd.w.b{background:linear-gradient(135deg,var(--green) 50%,var(--bjj) 50%)}
@@ -174,6 +188,15 @@ textarea{display:block;width:100%;border:0;background:transparent;outline:0;padd
 .daysel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;padding:12px 16px}
 .daysel button{height:42px;border-radius:10px;background:var(--cell2);font-weight:700;font-size:14px;color:var(--mute)}
 .daysel button.on{background:var(--bjj);color:#fff}
+.dmenu{position:fixed;inset:0;z-index:12;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center;padding:0 10px calc(10px + env(safe-area-inset-bottom,0px))}
+.dmenu .box{width:100%;max-width:500px;animation:up .2s ease-out}
+.dmenu .g{background:var(--cell);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.dmenu .t{text-align:center;font-size:13px;color:var(--mute);padding:12px 16px;border-bottom:.5px solid var(--sep);font-weight:600}
+.dmenu .g button{display:flex;align-items:center;gap:14px;width:100%;min-height:56px;padding:0 18px;border-bottom:.5px solid var(--sep);font-size:18px;text-align:left}
+.dmenu .g button:last-child{border:0}
+.dmenu .g button i{width:22px;height:22px;border-radius:7px;flex:none;background:var(--c)}
+.dmenu .g button .ck{margin-left:auto;color:var(--accent);font-weight:700}
+.dmenu .cx{justify-content:center;font-weight:700;color:var(--accent)}
 .toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:15px;font-weight:600;padding:9px 16px;border-radius:18px;z-index:20;white-space:nowrap}
 </style>
 </head>
@@ -194,6 +217,7 @@ textarea{display:block;width:100%;border:0;background:transparent;outline:0;padd
 
 <div class="sheet" id="sheet" hidden><div class="panel" id="panel"></div></div>
 <input type="file" id="importfile" accept=".json,application/json,text/plain" hidden>
+<div class="dmenu" id="daymenu" hidden><div class="box" id="daybox"></div></div>
 <div class="toast" id="toast" hidden></div>
 
 <script>
@@ -213,7 +237,7 @@ let today=midnight(new Date());
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
 
 /* ---------- data (only ever on this device) ---------- */
-const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},draft:null});
+const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},dayPlan:{},draft:null});
 let S;
 try{S=JSON.parse(localStorage.getItem('training-v1'))}catch(e){}
 if(!S||!S.plan)S=EMPTY();
@@ -242,6 +266,8 @@ function suggestedDays(){
   const combos=(arr,k,st=0,cur=[])=>{if(cur.length===k){const g=cur.map((d,i)=>((cur[(i+1)%k]-d+7)%7)||7),mg=Math.min(...g),adj=cur.filter(d=>act.has((d+6)%7)||act.has((d+1)%7)).length,sc=mg*10-adj;if(sc>bs){bs=sc;best=cur.slice()}return}for(let i=st;i<arr.length;i++){cur.push(arr[i]);combos(arr,k,i+1,cur);cur.pop()}};
   combos(free,n);return best||[];
 }
+function dayKind(d){const o=(S.dayPlan||{})[iso(d)];if(o)return o;const i=dow(d),pl=P();return strengthDays().includes(i)?'workout':(pl.activity.days||[]).includes(i)&&pl.activity.name?'bjj':'rest'}
+function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today;let c=(W?'w ':'')+(B?'b ':'');if(!W&&!B){if(kind==='workout')c+=past?'mw':'pw';else if(kind==='bjj')c+=past?'mb':'pb'}return c}
 const strengthDays=()=>Array.isArray(P().manualDays)?P().manualDays:suggestedDays();
 
 /* ---------- TODAY ---------- */
@@ -257,14 +283,14 @@ function todaysItems(){
 function renderToday(){
   const pl=P(),w=weekNo(),tw=totalWeeks(),set=!!pl.start;
   const sd=strengthDays(),act=new Set(pl.activity.days||[]),d=dow(today);
-  const kind=sd.includes(d)?'strength':act.has(d)?'activity':'rest';
+  const kind={workout:'strength',bjj:'activity',rest:'rest'}[dayKind(today)];
   let h=`<h1>Today</h1><p class="sub">${fmtD(today)}${set?` · <b>Week ${w<1?'–':w}${tw?' of '+tw:''}</b>`:''}</p>`;
   if(!set){h+=`<div class="card pad"><b>Welcome!</b><p class="small" style="font-size:15px">Set up your plan in the <b>Plan</b> tab: start date, schedule, exercises, metrics and targets. Or import a plan file there. Everything stays on this phone.</p><button class="btn" data-go="plan" style="margin-top:10px">Set up my plan</button></div>`;$('p-today').innerHTML=h;return}
   if(w<1)h+=`<div class="tip"><b>Starts</b>Your plan starts ${fmtD(fromIso(pl.start))}.</div>`;
   /* week strip */
   const mon=new Date(today.getFullYear(),today.getMonth(),today.getDate()-d);
-  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);return`<div class="day ${sd.includes(i)?'str':act.has(i)?'act':''} ${i===d?'today':''}">${n[0]}<b>${dd.getDate()}</b><i></i></div>`}).join('')}</div>
-  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--cell2)">Rest</span></div>`;
+  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);const dc=dayClass(dd).replace(/\bw\b/,'dw').replace(/\bb\b/,'db').replace('mb','pb');return`<div class="day ${dc} ${i===d?'today':''}">${n[0]}<b>${dd.getDate()}</b></div>`}).join('')}</div>
+  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--sep)">Rest</span><span class="nod">Solid = done · light = planned</span></div>`;
   /* session */
   const items=todaysItems(),dr=draft();
   h+=`<h2>${kind==='strength'?'Strength session':kind==='activity'?esc(pl.activity.name)+' day':'Rest day'}<span class="pill ${kind==='strength'?'':'m'}">${kind==='strength'?'Planned today':'Optional'}</span></h2>`;
@@ -309,7 +335,7 @@ function weekRange(w){const s=fromIso(P().start);const a=new Date(s.getFullYear(
 function statsForWeek(w){
   const [a,z]=weekRange(w),sd=new Set(strengthDays()),ad=new Set(P().activity.days||[]),ses=sessionDays(),act=actDays();
   let pw=0,pb=0,dw=0,db=0,hb=0,days=0;
-  for(let d=new Date(a);d<z;d.setDate(d.getDate()+1)){const k=iso(d),i=dow(d);if(sd.has(i))pw++;if(ad.has(i))pb++;if(d<=today){days++;if(ses.has(k))dw++;if(act.has(k))db++;if((S.habitLog[k]||[]).length)hb++}}
+  for(let d=new Date(a);d<z;d.setDate(d.getDate()+1)){const k=iso(d),kd=dayKind(d);if(kd==='workout')pw++;if(kd==='bjj')pb++;if(d<=today){days++;if(ses.has(k))dw++;if(act.has(k))db++;if((S.habitLog[k]||[]).length)hb++}}
   return{pw,pb,dw:S.sessions.filter(s=>{const d=fromIso(s.date);return d>=a&&d<z}).length,db,hb,days};
 }
 function renderOverview(){
@@ -330,13 +356,12 @@ function renderOverview(){
   const sd=new Set(strengthDays()),ad=new Set(pl.activity.days||[]),ses=sessionDays(),act=actDays(),st=fromIso(pl.start),gl=fromIso(pl.goal);
   let cells='';for(let i=0;i<lead;i++)cells+='<div class="cd out"></div>';
   for(let dd=1;dd<=dim;dd++){const d=new Date(y,m,dd),k=iso(d),i=dow(d),inP=d>=st&&(!gl||d<=gl),past=d<today;
-    const W=ses.has(k),B=act.has(k),H=(S.habitLog[k]||[]).length>0;let mk='';
-    if(inP&&!W&&sd.has(i))mk+=`<i class="${past?'miss':'pw'}"></i>`;if(inP&&!B&&ad.has(i)&&pl.activity.name)mk+=`<i class="pb"></i>`;if(H)mk+='<i class="hb"></i>';
-    cells+=`<div class="cd ${W?'w':''} ${B?'b':''} ${!inP?'pre':''} ${+d===+today?'today':''}"><span>${dd}</span><span class="mk">${mk}</span></div>`}
+    const H=(S.habitLog[k]||[]).length>0,ov=!!(S.dayPlan||{})[k];
+    cells+=`<div class="cd ${inP?dayClass(d):''} ${ov?'ov':''} ${!inP?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
   h+=`<h2>Calendar</h2><div class="card pad"><div class="calh"><button data-cal="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cal="1" aria-label="Next month">›</button></div>
   <div class="cal">${DN.map(n=>`<div class="h">${n[0]}</div>`).join('')}${cells}</div>
-  <div class="legend"><span style="--c:var(--green)">Workout done</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)} done</span>`:''}${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}<span style="--c:var(--red)">Missed workout</span></div>
-  <p class="small" style="margin:6px 0 0">Rings show planned days still to come.</p></div>`;
+  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--red)">Missed workout</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}</div>
+  <p class="small" style="margin:6px 0 0">Solid = done · light = planned. <b>Hold a day</b> to set it to workout, ${pl.activity.name?esc(pl.activity.name)+', ':''}or rest.</p></div>`;
   /* weeks */
   if(w>=1){const rows=[];for(let k=Math.min(w,tw||w);k>=1&&rows.length<10;k--){const s=statsForWeek(k);rows.push(`<div class="wkrow"><b>Wk ${k}</b><span class="dots">${Array.from({length:Math.max(s.pw,s.dw)},(_,i)=>`<i class="${i<s.dw?'w':'p'}"></i>`).join('')}${pl.activity.name?Array.from({length:s.db},()=>'<i class="b"></i>').join(''):''}</span><span class="small">${s.dw}/${s.pw}${pl.activity.name?' · '+s.db+' '+esc(pl.activity.name):''}</span></div>`)}
     h+=`<h2>Week by week</h2><div class="card">${rows.join('')}</div>`}
@@ -344,6 +369,29 @@ function renderOverview(){
   if(pl.metrics.length){h+=`<h2>Targets<button class="lk" data-go="progress">Details</button></h2><div class="card">${pl.metrics.map(m=>{const t=testsOf(m.id),last=t[t.length-1],cur=last?+last.value:nv(m.baseline),base=nv(m.baseline),tgt=mid({lo:m.targetLo,hi:m.targetHi});let p=isFinite(base)&&isFinite(tgt)&&tgt!==base&&isFinite(cur)?(cur-base)/(tgt-base):NaN;p=isFinite(p)?Math.max(0,Math.min(1,p)):null;return`<div class="row"><span class="l">${esc(m.name)}<div class="track" style="margin:6px 0 0;height:6px"><i style="width:${(p||0)*100}%;${p>=1?'background:var(--green)':''}"></i></div></span><span class="v">${isFinite(cur)?esc(cur):'–'} → ${esc(rng(m.targetLo,m.targetHi))||'–'}</span></div>`}).join('')}</div>`}
   $('p-overview').innerHTML=h;
 }
+/* hold a calendar day to choose what it is */
+{
+  let t=null,cell=null,sx=0,sy=0,fired=false;
+  const stop=()=>{clearTimeout(t);t=null;if(cell)cell.classList.remove('press');cell=null};
+  $('p-overview').addEventListener('pointerdown',e=>{const c=e.target.closest('.cd[data-date]');if(!c)return;fired=false;cell=c;sx=e.clientX;sy=e.clientY;c.classList.add('press');t=setTimeout(()=>{fired=true;const k=c.dataset.date;stop();try{navigator.vibrate?.(15)}catch(x){}dayMenu(k)},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('p-overview').addEventListener(ev,stop));
+  $('p-overview').addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))stop()});
+  $('p-overview').addEventListener('contextmenu',e=>{if(e.target.closest('.cd'))e.preventDefault()});
+  $('p-overview').addEventListener('click',e=>{if(fired){e.preventDefault();e.stopPropagation();fired=false}},true);
+}
+function dayMenu(k){
+  const d=fromIso(k),pl=P(),cur=(S.dayPlan||{})[k],kind=dayKind(d),an=pl.activity.name||'Other training',past=d<=today,bd=!!(S.actLog||{})[k];
+  const opt=(v,label,col)=>`<button data-k="${v}"><i style="--c:${col}"></i><span>${label}</span>${kind===v?'<span class="ck">✓</span>':''}</button>`;
+  $('daybox').innerHTML=`<div class="g"><div class="t">${fmtD(d,true)}</div>${opt('workout','Workout','var(--green)')}${pl.activity.name?opt('bjj',esc(an),'var(--bjj)'):''}${opt('rest','Rest','var(--cell2);box-shadow:inset 0 0 0 1.5px var(--sep)')}${cur?'<button data-k="usual"><i style="--c:transparent;border:2px dashed var(--sep)"></i><span>Use usual schedule</span></button>':''}</div>
+  ${past&&pl.activity.name?`<div class="g"><button data-bd><i style="--c:${bd?'var(--bjj)':'transparent'};border:2px solid var(--bjj)"></i><span>${esc(an)} ${bd?'done ✓':'done?'}</span><span class="ck" style="color:var(--mute);font-weight:500;font-size:14px">${bd?'Tap to undo':'Tap to mark'}</span></button></div>`:''}
+  <div class="g"><button class="cx" data-x>Cancel</button></div>`;
+  $('daymenu').hidden=false;
+  $('daybox').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+    if(b.dataset.k){S.dayPlan=S.dayPlan||{};if(b.dataset.k==='usual')delete S.dayPlan[k];else S.dayPlan[k]=b.dataset.k;save();toast(b.dataset.k==='usual'?'Back to your usual schedule':'Day set to '+(b.dataset.k==='bjj'?an:b.dataset.k))}
+    else if(b.hasAttribute('data-bd')){S.actLog=S.actLog||{};S.actLog[k]?delete S.actLog[k]:S.actLog[k]=true;save()}
+    $('daymenu').hidden=true;renderAll()};
+}
+$('daymenu').addEventListener('click',e=>{if(e.target.id==='daymenu')$('daymenu').hidden=true});
 $('p-overview').addEventListener('click',e=>{const c=e.target.closest('[data-cal]');if(c){const cm=calM||new Date(today.getFullYear(),today.getMonth(),1);calM=new Date(cm.getFullYear(),cm.getMonth()+ +c.dataset.cal,1);renderOverview();return}const g=e.target.closest('[data-go]');if(g)show(g.dataset.go)});
 
 /* ---------- LOG ---------- */
@@ -421,7 +469,7 @@ function renderPlan(){
   const pl=P(),w=weekNo(),tw=totalWeeks(),sd=strengthDays();
   let h=`<h1>Plan</h1><p class="sub">${pl.start?`${fmtD(fromIso(pl.start),true)} → ${pl.goal?fmtD(fromIso(pl.goal),true):'?'}${tw?' · '+tw+' weeks':''}`:'Set your dates to begin'}</p>`;
   h+=`<h2>Dates<button class="lk" data-edit="dates">Edit</button></h2><div class="card"><div class="row"><span class="l">Start</span><span class="v">${pl.start?fmtD(fromIso(pl.start),true):'Not set'}</span></div><div class="row"><span class="l">Goal date</span><span class="v">${pl.goal?fmtD(fromIso(pl.goal),true):'Not set'}</span></div>${pl.start?`<div class="row"><span class="l">Current week</span><span class="v">${w<1?'Not started':w}${tw?' of '+tw:''}</span></div>`:''}</div>`;
-  h+=`<h2>Weekly schedule<button class="lk" data-edit="sched">Edit</button></h2><div class="card pad"><div class="strip">${DN.map((n,i)=>`<div class="day ${sd.includes(i)?'str':(pl.activity.days||[]).includes(i)?'act':''}">${n}<i></i></div>`).join('')}</div><div class="legend"><span style="--c:var(--green)">Workout (${sd.length})</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)} (${(pl.activity.days||[]).length})</span>`:''}<span style="--c:var(--cell2)">Rest</span></div><p class="small" style="margin:8px 0 0">${Array.isArray(pl.manualDays)?'Strength days set by you.':'Strength days suggested around your other training, always keeping at least one full rest day.'}</p></div>`;
+  h+=`<h2>Weekly schedule<button class="lk" data-edit="sched">Edit</button></h2><div class="card pad"><div class="strip">${DN.map((n,i)=>`<div class="day ${sd.includes(i)?'str':(pl.activity.days||[]).includes(i)?'act':''}">${n}<i></i></div>`).join('')}</div><div class="legend"><span style="--c:var(--green)">Workout (${sd.length})</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)} (${(pl.activity.days||[]).length})</span>`:''}<span style="--c:var(--sep)">Rest</span></div><p class="small" style="margin:8px 0 0">${Array.isArray(pl.manualDays)?'Strength days set by you.':'Strength days suggested around your other training, always keeping at least one full rest day.'}</p></div>`;
   h+=`<h2>Exercises & phases<button class="lk" data-edit="ex:new">Add</button></h2>`;
   h+=pl.exercises.length?pl.exercises.map(ex=>`<div class="card pad"><div class="exh"><b>${esc(ex.name)}</b><button class="lk" data-edit="ex:${ex.id}" style="color:var(--accent);font-weight:600;font-size:15px">Edit</button></div>${(ex.phases||[]).map(p=>`<div class="ph ${w>=(+p.from||1)&&w<=(+p.to||999)?'now':''}"><span class="w">Wk ${esc(p.from||1)}${p.to?'–'+esc(p.to):'+'}</span><span class="p">${esc(prescText(p,+p.from||1))}${+p.inc?` (+${esc(p.inc)}/wk)`:''}${p.note?`<br><span class="small">${esc(p.note)}</span>`:''}</span></div>`).join('')||'<p class="small">No phases yet.</p>'}</div>`).join(''):`<div class="card"><div class="empty">Add each exercise with its phases: which weeks, sets, reps or seconds, and how much to add each week.</div></div>`;
   h+=`<h2>Metrics & targets<button class="lk" data-edit="met:new">Add</button></h2>`;
@@ -490,7 +538,7 @@ $('importfile').onchange=e=>{
     plan.rules=Array.isArray(plan.rules)?plan.rules.map(String):[];
     const hasLogs=Array.isArray(src.sessions)||Array.isArray(src.tests);
     S={...S,plan};
-    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.draft=null}
+    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.dayPlan=src.dayPlan||{};S.draft=null}
     save();renderAll();show('today');toast(hasLogs?'Backup restored':'Plan imported · your logs were kept');
   };rd.readAsText(f);
 };
