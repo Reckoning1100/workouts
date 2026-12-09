@@ -156,6 +156,10 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .chg{font-size:13px;font-weight:700;margin-top:4px}
 .chg.good{color:var(--green)}.chg.bad{color:var(--red)}.chg.flat{color:var(--mute)}
 .spark{height:36px;margin-top:6px}
+.wchart{height:140px;position:relative;margin-top:10px}
+.wchart svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.wchart text{font-size:11px;fill:var(--mute)}
+.wchart text.g{fill:var(--green);font-weight:700}
 .spark svg{width:100%;height:100%;overflow:visible}
 .wkw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-bottom:.5px solid var(--sep);font-size:15px}
 .wkw:last-child{border:0}
@@ -482,11 +486,12 @@ function chg(now,first,lowerIsBetter,unit){if(first==null||now==null)return'';co
 function bodySection(){
   const ww=weeklyWeights(),cur=ww[ww.length-1],prev=ww[ww.length-2],wa=bodyOf('waist'),ar=bodyOf('arm');
   const cw=cur?r1(cur.avg):null,thisWk=cur&&String(cur.w)===String(weekKey(today).w);
-  let h=`<h2>Body<button class="lk" id="logbody">Log</button></h2>`;
+  const goal=nv(P().weightGoal);
+  let h=`<h2>Body<span style="display:flex;gap:16px"><button class="lk" id="setgoal">${isFinite(goal)?'Goal '+goal+' lb':'Set goal'}</button><button class="lk" id="logbody">Log</button></span></h2>`;
   if(!ww.length&&!wa.length&&!ar.length)return h+`<div class="card"><div class="empty">Log your weight (as often as you like, it's averaged each week) and your waist and arm in inches.<br><br><button class="btn" id="logbody2" style="max-width:260px;margin:0 auto">Log weight or measurements</button></div></div>`;
   const wd=cur&&prev?r1(cur.avg-prev.avg):null;
   h+=`<div class="bodyg">
-    <div class="tile"><div class="k">${thisWk?'This week avg':'Latest week avg'}</div><div class="n">${cw??'–'} <small>lb</small></div>${wd!=null?`<div class="chg ${wd<0?'good':wd>0?'bad':'flat'}">${wd?((wd>0?'+':'−')+Math.abs(wd)+' lb vs last week'):'Same as last week'}</div>`:cur?`<div class="chg flat">${cur.vals.length} weigh-in${cur.vals.length>1?'s':''}</div>`:''}<div class="spark">${spark(ww.map(x=>x.avg))}</div></div>
+    <div class="tile"><div class="k">${thisWk?'This week avg':'Latest week avg'}</div><div class="n">${cw??'–'} <small>lb</small></div>${wd!=null?`<div class="chg ${wd<0?'good':wd>0?'bad':'flat'}">${wd?((wd>0?'+':'−')+Math.abs(wd)+' lb vs last week'):'Same as last week'}</div>`:cur?`<div class="chg flat">${cur.vals.length} weigh-in${cur.vals.length>1?'s':''}</div>`:''}${isFinite(goal)&&cw!=null?`<div class="small" style="margin-top:4px">${Math.abs(r1(cw-goal))===0?'At your goal':r1(Math.abs(cw-goal))+' lb '+(cw>goal?'to lose':'to gain')+' to reach '+goal}</div>`:''}<div class="wchart" id="wchart"></div></div>
     <div class="tile"><div class="k">Waist</div><div class="n">${wa.length?r2(+wa[wa.length-1].waist):'–'} <small>in</small></div>${wa.length>1?chg(+wa[wa.length-1].waist,+wa[0].waist,true,'in'):''}<div class="spark">${spark(wa.map(x=>+x.waist))}</div></div>
     <div class="tile"><div class="k">Arm</div><div class="n">${ar.length?r2(+ar[ar.length-1].arm):'–'} <small>in</small></div>${ar.length>1?chg(+ar[ar.length-1].arm,+ar[0].arm,false,'in'):''}<div class="spark">${spark(ar.map(x=>+x.arm))}</div></div>
   </div>`;
@@ -496,11 +501,25 @@ function bodySection(){
   if(all.length)h+=`<details style="margin-top:8px"><summary class="small">All body entries (${all.length})</summary><div class="card" style="margin-top:6px">${all.map(x=>`<div class="row"><span class="l">${fmtD(fromIso(x.date),true)}</span><span class="v">${[x.weight!==''&&x.weight!=null?x.weight+' lb':'',x.waist!==''&&x.waist!=null?'waist '+x.waist+'″':'',x.arm!==''&&x.arm!=null?'arm '+x.arm+'″':''].filter(Boolean).join(' · ')}</span><button class="small" data-delbody="${x.id}" style="color:var(--red);margin-left:8px">Delete</button></div>`).join('')}</div></details>`;
   return h;
 }
+function drawWeightChart(){
+  const el=$('wchart');if(!el)return;const ww=weeklyWeights(),goal=nv(P().weightGoal),W=el.clientWidth,H=el.clientHeight;
+  if(!ww.length){el.innerHTML='';return}
+  const vals=[...ww.map(x=>x.avg),...(isFinite(goal)?[goal]:[])];let lo=Math.min(...vals),hi=Math.max(...vals);const pd=(hi-lo)*.15||2;lo-=pd;hi+=pd;
+  const L=34,R=10,T=10,B=18,X=i=>ww.length<2?L+(W-L-R)/2:L+(W-L-R)*i/(ww.length-1),Y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  let o='';
+  if(isFinite(goal))o+=`<line x1="${L}" x2="${W-R}" y1="${Y(goal)}" y2="${Y(goal)}" stroke="var(--green)" stroke-width="2" stroke-dasharray="6 5"/><text class="g" x="${W-R}" y="${Y(goal)-5}" text-anchor="end">Goal ${goal}</text>`;
+  if(ww.length>1)o+=`<polyline points="${ww.map((x,i)=>X(i)+','+Y(x.avg)).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>`;
+  o+=ww.map((x,i)=>`<circle cx="${X(i)}" cy="${Y(x.avg)}" r="3.5" fill="var(--accent)"/>`).join('');
+  o+=`<text x="${L-6}" y="${Y(hi-pd)+4}" text-anchor="end">${Math.round(hi-pd)}</text><text x="${L-6}" y="${Y(lo+pd)+4}" text-anchor="end">${Math.round(lo+pd)}</text>`;
+  const lab=x=>typeof x.w==='number'?'Wk '+x.w:shortD(x.a);
+  o+=`<text x="${X(0)}" y="${H-3}" text-anchor="${ww.length<2?'middle':'start'}">${lab(ww[0])}</text>`+(ww.length>1?`<text x="${X(ww.length-1)}" y="${H-3}" text-anchor="end">${lab(ww[ww.length-1])}</text>`:'');
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-label="Weekly average weight${isFinite(goal)?' with goal line at '+goal+' lb':''}">${o}</svg>`;
+}
 function renderProgress(){
   const M=P().metrics;
   let h=`<h1>Progress</h1><p class="sub">${S.tests.length} result${S.tests.length===1?'':'s'} logged</p>`;
   h+=bodySection();
-  if(!M.length){h+=`<h2>Metrics</h2><div class="card"><div class="empty">Add the things you want to track (like a max-rep test or bodyweight) in the Plan tab.</div></div>`;$('p-progress').innerHTML=h;return}
+  if(!M.length){h+=`<h2>Metrics</h2><div class="card"><div class="empty">Add the things you want to track (like a max-rep test or bodyweight) in the Plan tab.</div></div>`;$('p-progress').innerHTML=h;drawWeightChart();return}
   h+=`<h2>Metrics</h2><button class="btn" id="logtest" style="margin-bottom:12px">Log a retest</button><div class="card">`;
   for(const m of M){
     const t=testsOf(m.id),last=t[t.length-1],cur=last?+last.value:nv(m.baseline),base=nv(m.baseline),tgt=mid({lo:m.targetLo,hi:m.targetHi});
@@ -515,10 +534,12 @@ function renderProgress(){
     ${t.length?`<details style="margin-top:8px"><summary class="small">History (${t.length})</summary>${t.slice().reverse().map(r=>`<div class="row" style="padding:6px 0"><span class="l">${fmtD(fromIso(r.date),true)}</span><span class="v">${esc(r.value)} ${esc(m.unit||'')}</span><button class="small" data-deltest="${r.id}" style="color:var(--red);margin-left:8px">Delete</button></div>`).join('')}</details>`:''}
     </div>`;
   }
-  h+=`</div>`;$('p-progress').innerHTML=h;
+  h+=`</div>`;$('p-progress').innerHTML=h;drawWeightChart();
   document.querySelectorAll('[data-chart]').forEach(el=>{const m=M.find(x=>x.id===el.dataset.chart),W=el.clientWidth,H=el.clientHeight;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${chartSVG(m,W,H)}</svg>`});
 }
 $('p-progress').addEventListener('click',e=>{
+  if(e.target.closest('#setgoal')){const pl=P(),sug=pl.metrics.find(m=>/lb|kg/i.test(m.unit||'')&&m.dir==='down');
+    openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Goal Weight</h3><button class="r" id="gsave">Save</button></div><p class="cap">Goal</p><div class="grp"><div class="fld"><label for="g-w">Goal weight (lb)</label><input id="g-w" inputmode="decimal" value="${esc(pl.weightGoal??'')}" placeholder="${sug&&rng(sug.targetLo,sug.targetHi)?esc(rng(sug.targetLo,sug.targetHi)):'e.g. 180'}"></div></div><p class="foot">Shown as a dashed line on your weekly average weight chart. Leave it blank to remove the line.</p>`,p=>{setTimeout(()=>p.querySelector('#g-w').focus(),300);p.querySelector('#gsave').onclick=()=>{const v=parseFloat(p.querySelector('#g-w').value);pl.weightGoal=isFinite(v)&&v>0?v:'';save();closeSheet();renderProgress();toast(pl.weightGoal?'Goal set':'Goal removed')}});return}
   const db=e.target.closest('[data-delbody]');if(db){S.body=(S.body||[]).filter(x=>x.id!==db.dataset.delbody);save();renderProgress();return}
   if(e.target.closest('#logbody')||e.target.closest('#logbody2')){
     const last=f=>{const a=bodyOf(f);return a.length?a[a.length-1][f]:''};
