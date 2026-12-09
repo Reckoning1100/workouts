@@ -500,8 +500,9 @@ let after=null;
 function openSheet(html,init){$('panel').innerHTML=html;$('sheet').hidden=false;$('panel').scrollTop=0;init&&init($('panel'))}
 function closeSheet(){$('sheet').hidden=true;$('panel').innerHTML=''}
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
-let page='overview'; /* the app always opens on Overview */
-function show(p){page=p;document.querySelectorAll('main.page').forEach(m=>m.hidden=m.id!=='p-'+p);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderAll();window.scrollTo(0,0)}
+/* first open: Overview; after that, reopen on the tab used last */
+let page='overview';try{const p=localStorage.getItem('training-page');if(['today','overview','log','progress','plan'].includes(p))page=p}catch(e){}
+function show(p){page=p;try{localStorage.setItem('training-page',p)}catch(e){}document.querySelectorAll('main.page').forEach(m=>m.hidden=m.id!=='p-'+p);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderAll();window.scrollTo(0,0)}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)show(b.dataset.p)};
 function renderAll(){({today:renderToday,overview:renderOverview,log:renderLog,progress:renderProgress,plan:renderPlan})[page]()}
 function tick(){const t=midnight(new Date());if(+t!==+today){today=t;renderAll()}}
