@@ -61,6 +61,7 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .day.dw{background:var(--green);color:#fff}.day.db{background:var(--bjj);color:#fff}.day.dw b,.day.db b{color:#fff}
 .day.dw.db{background:linear-gradient(135deg,var(--green) 50%,var(--bjj) 50%)}
 .day.mw{background:var(--miss);color:var(--red)}.day.mw b{color:var(--red)}
+.day.nd{background:var(--red);color:#fff}.day.nd b{color:#fff}
 .day.today{outline:2px solid var(--accent);outline-offset:-2px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mute)}
 .legend span.nod::before{display:none}
@@ -126,6 +127,7 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .cd.pw{background:var(--green-soft);color:var(--green)}
 .cd.pb{background:var(--bjj-soft);color:var(--bjj)}
 .cd.mw{background:var(--miss);color:var(--red)}
+.cd.nd{background:var(--red);color:#fff}
 .cd.mb{background:var(--bjj-soft);color:var(--bjj);opacity:.55}
 .cd.ov::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
 .cd.w{background:var(--green);color:#fff}
@@ -267,7 +269,10 @@ function suggestedDays(){
   combos(free,n);return best||[];
 }
 function dayKind(d){const o=(S.dayPlan||{})[iso(d)];if(o)return o;const i=dow(d),pl=P();return strengthDays().includes(i)?'workout':(pl.activity.days||[]).includes(i)&&pl.activity.name?'bjj':'rest'}
-function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today;let c=(W?'w ':'')+(B?'b ':'');if(!W&&!B){if(kind==='workout')c+=past?'mw':'pw';else if(kind==='bjj')c+=past?'mb':'pb'}return c}
+function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today,st=fromIso(P().start);
+  /* a past day in the plan with nothing entered at all (no workout, class, habit or retest) */
+  if(past&&st&&d>=st&&!W&&!B&&!(S.habitLog[k]||[]).length&&!S.tests.some(t=>t.date===k))return 'nd';
+  let c=(W?'w ':'')+(B?'b ':'');if(!W&&!B){if(kind==='workout')c+=past?'mw':'pw';else if(kind==='bjj')c+=past?'mb':'pb'}return c}
 const strengthDays=()=>Array.isArray(P().manualDays)?P().manualDays:suggestedDays();
 
 /* ---------- TODAY ---------- */
@@ -360,7 +365,7 @@ function renderOverview(){
     cells+=`<div class="cd ${inP?dayClass(d):''} ${ov?'ov':''} ${!inP?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
   h+=`<h2>Calendar</h2><div class="card pad"><div class="calh"><button data-cal="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cal="1" aria-label="Next month">›</button></div>
   <div class="cal">${DN.map(n=>`<div class="h">${n[0]}</div>`).join('')}${cells}</div>
-  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--red)">Missed workout</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}</div>
+  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--miss);">Missed workout</span><span style="--c:var(--red)">Nothing logged</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}</div>
   <p class="small" style="margin:6px 0 0">Solid = done · light = planned. <b>Hold a day</b> to set it to workout, ${pl.activity.name?esc(pl.activity.name)+', ':''}or rest.</p></div>`;
   /* weeks */
   if(w>=1){const rows=[];for(let k=Math.min(w,tw||w);k>=1&&rows.length<10;k--){const s=statsForWeek(k);rows.push(`<div class="wkrow"><b>Wk ${k}</b><span class="dots">${Array.from({length:Math.max(s.pw,s.dw)},(_,i)=>`<i class="${i<s.dw?'w':'p'}"></i>`).join('')}${pl.activity.name?Array.from({length:s.db},()=>'<i class="b"></i>').join(''):''}</span><span class="small">${s.dw}/${s.pw}${pl.activity.name?' · '+s.db+' '+esc(pl.activity.name):''}</span></div>`)}
