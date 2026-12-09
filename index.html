@@ -150,6 +150,17 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .wkrow .dots{display:flex;gap:4px;flex-wrap:wrap}
 .wkrow .dots i{width:14px;height:14px;border-radius:4px;background:var(--cell2)}
 .wkrow .dots i.w{background:var(--green)}.wkrow .dots i.b{background:var(--bjj)}.wkrow .dots i.p{box-shadow:inset 0 0 0 1.5px var(--green);background:none}
+.bodyg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.bodyg .tile:first-child{grid-column:1/-1}
+.bodyg .tile .n{font-size:26px;white-space:nowrap}
+.chg{font-size:13px;font-weight:700;margin-top:4px}
+.chg.good{color:var(--green)}.chg.bad{color:var(--red)}.chg.flat{color:var(--mute)}
+.spark{height:36px;margin-top:6px}
+.spark svg{width:100%;height:100%;overflow:visible}
+.wkw{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 16px;border-bottom:.5px solid var(--sep);font-size:15px}
+.wkw:last-child{border:0}
+.wkw .bar{height:8px;border-radius:4px;background:var(--cell2);overflow:hidden}
+.wkw .bar i{display:block;height:100%;background:var(--accent);border-radius:4px}
 /* log */
 .ses{padding:12px 16px;border-bottom:.5px solid var(--sep);width:100%;text-align:left;display:block}
 .ses:last-child{border:0}
@@ -245,7 +256,7 @@ let today=midnight(new Date());
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
 
 /* ---------- data (only ever on this device) ---------- */
-const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},dayPlan:{},wkDone:{},restLog:{},draft:null});
+const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},dayPlan:{},wkDone:{},restLog:{},body:[],draft:null});
 let S;
 try{S=JSON.parse(localStorage.getItem('training-v1'))}catch(e){}
 if(!S||!S.plan)S=EMPTY();
@@ -280,7 +291,7 @@ function nextRetest(){for(let i=0;i<40;i++){const d=new Date(today.getFullYear()
 function dayKind(d){const o=(S.dayPlan||{})[iso(d)];if(o)return o;const i=dow(d),pl=P();return strengthDays().includes(i)?'workout':(pl.activity.days||[]).includes(i)&&pl.activity.name?'bjj':'rest'}
 function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today,st=fromIso(P().start);
   /* a past day in the plan with nothing entered at all (no workout, class, habit or retest) */
-  if(past&&st&&d>=st&&!W&&!B&&!(S.habitLog[k]||[]).length&&!(S.restLog||{})[k]&&!S.tests.some(t=>t.date===k))return 'nd';
+  if(past&&st&&d>=st&&!W&&!B&&!(S.habitLog[k]||[]).length&&!(S.restLog||{})[k]&&!S.tests.some(t=>t.date===k)&&!(S.body||[]).some(b=>b.date===k))return 'nd';
   let c=(W?'w ':'')+(B?'b ':'');if(!W&&!B){if(kind==='workout')c+=past?'mw':'pw';else if(kind==='bjj')c+=past?'mb':'pb'}return c}
 const strengthDays=()=>Array.isArray(P().manualDays)?P().manualDays:suggestedDays();
 
@@ -461,11 +472,36 @@ function chartSVG(m,W,H){
   o+=`<text x="${L-6}" y="${Y(v1-padv)+4}" text-anchor="end">${Math.round(v1-padv)}</text><text x="${L-6}" y="${Y(v0+padv)+4}" text-anchor="end">${Math.round(v0+padv)}</text>`;
   return o;
 }
+/* ---------- BODY: weigh-ins averaged per week, waist and arm in inches ---------- */
+const bodyOf=f=>(S.body||[]).filter(x=>x[f]!==''&&x[f]!=null&&isFinite(+x[f])).sort((a,b)=>a.date.localeCompare(b.date));
+function weekKey(d){const st=fromIso(P().start);if(st){const w=Math.floor((midnight(d)-st)/DAY/7)+1;return{w,a:new Date(st.getFullYear(),st.getMonth(),st.getDate()+(w-1)*7)}}const m=new Date(d.getFullYear(),d.getMonth(),d.getDate()-dow(d));return{w:iso(m),a:m}}
+function weeklyWeights(){const g=new Map();for(const x of bodyOf('weight')){const k=weekKey(fromIso(x.date));const id=String(k.w);if(!g.has(id))g.set(id,{w:k.w,a:k.a,vals:[]});g.get(id).vals.push(+x.weight)}return[...g.values()].map(v=>({...v,avg:v.vals.reduce((a,b)=>a+b,0)/v.vals.length})).sort((a,b)=>a.a-b.a)}
+function spark(vals){if(vals.length<2)return'';const W=100,H=36,lo=Math.min(...vals),hi=Math.max(...vals),r=hi-lo||1;const pts=vals.map((v,i)=>`${(i/(vals.length-1))*W},${H-4-(v-lo)/r*(H-8)}`).join(' ');return`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="var(--accent)" stroke-width="2.5" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
+const r1=v=>Math.round(v*10)/10,r2=v=>Math.round(v*100)/100; /* inches keep quarter-inch precision */
+function chg(now,first,lowerIsBetter,unit){if(first==null||now==null)return'';const d=r2(now-first);if(!d)return`<div class="chg flat">No change</div>`;const good=lowerIsBetter?d<0:d>0;return`<div class="chg ${good?'good':'bad'}">${d>0?'+':'−'}${Math.abs(d)} ${unit} since start</div>`}
+function bodySection(){
+  const ww=weeklyWeights(),cur=ww[ww.length-1],prev=ww[ww.length-2],wa=bodyOf('waist'),ar=bodyOf('arm');
+  const cw=cur?r1(cur.avg):null,thisWk=cur&&String(cur.w)===String(weekKey(today).w);
+  let h=`<h2>Body<button class="lk" id="logbody">Log</button></h2>`;
+  if(!ww.length&&!wa.length&&!ar.length)return h+`<div class="card"><div class="empty">Log your weight (as often as you like, it's averaged each week) and your waist and arm in inches.<br><br><button class="btn" id="logbody2" style="max-width:260px;margin:0 auto">Log weight or measurements</button></div></div>`;
+  const wd=cur&&prev?r1(cur.avg-prev.avg):null;
+  h+=`<div class="bodyg">
+    <div class="tile"><div class="k">${thisWk?'This week avg':'Latest week avg'}</div><div class="n">${cw??'–'} <small>lb</small></div>${wd!=null?`<div class="chg ${wd<0?'good':wd>0?'bad':'flat'}">${wd?((wd>0?'+':'−')+Math.abs(wd)+' lb vs last week'):'Same as last week'}</div>`:cur?`<div class="chg flat">${cur.vals.length} weigh-in${cur.vals.length>1?'s':''}</div>`:''}<div class="spark">${spark(ww.map(x=>x.avg))}</div></div>
+    <div class="tile"><div class="k">Waist</div><div class="n">${wa.length?r2(+wa[wa.length-1].waist):'–'} <small>in</small></div>${wa.length>1?chg(+wa[wa.length-1].waist,+wa[0].waist,true,'in'):''}<div class="spark">${spark(wa.map(x=>+x.waist))}</div></div>
+    <div class="tile"><div class="k">Arm</div><div class="n">${ar.length?r2(+ar[ar.length-1].arm):'–'} <small>in</small></div>${ar.length>1?chg(+ar[ar.length-1].arm,+ar[0].arm,false,'in'):''}<div class="spark">${spark(ar.map(x=>+x.arm))}</div></div>
+  </div>`;
+  if(ww.length){const lo=Math.min(...ww.map(x=>x.avg)),hi=Math.max(...ww.map(x=>x.avg)),rg=hi-lo||1;
+    h+=`<div class="card" style="margin-top:12px">${ww.slice().reverse().slice(0,12).map(x=>`<div class="wkw"><b>${typeof x.w==='number'?'Wk '+x.w:shortD(x.a)}</b><span class="bar"><i style="width:${20+80*(x.avg-lo)/rg}%"></i></span><span>${r1(x.avg)} lb <span class="small">· ${x.vals.length}×</span></span></div>`).join('')}</div>`}
+  const all=(S.body||[]).slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if(all.length)h+=`<details style="margin-top:8px"><summary class="small">All body entries (${all.length})</summary><div class="card" style="margin-top:6px">${all.map(x=>`<div class="row"><span class="l">${fmtD(fromIso(x.date),true)}</span><span class="v">${[x.weight!==''&&x.weight!=null?x.weight+' lb':'',x.waist!==''&&x.waist!=null?'waist '+x.waist+'″':'',x.arm!==''&&x.arm!=null?'arm '+x.arm+'″':''].filter(Boolean).join(' · ')}</span><button class="small" data-delbody="${x.id}" style="color:var(--red);margin-left:8px">Delete</button></div>`).join('')}</div></details>`;
+  return h;
+}
 function renderProgress(){
   const M=P().metrics;
   let h=`<h1>Progress</h1><p class="sub">${S.tests.length} result${S.tests.length===1?'':'s'} logged</p>`;
-  if(!M.length){h+=`<div class="card"><div class="empty">Add the things you want to track (like a max-rep test or bodyweight) in the Plan tab.</div></div>`;$('p-progress').innerHTML=h;return}
-  h+=`<button class="btn" id="logtest">Log a retest</button><h2>Metrics</h2><div class="card">`;
+  h+=bodySection();
+  if(!M.length){h+=`<h2>Metrics</h2><div class="card"><div class="empty">Add the things you want to track (like a max-rep test or bodyweight) in the Plan tab.</div></div>`;$('p-progress').innerHTML=h;return}
+  h+=`<h2>Metrics</h2><button class="btn" id="logtest" style="margin-bottom:12px">Log a retest</button><div class="card">`;
   for(const m of M){
     const t=testsOf(m.id),last=t[t.length-1],cur=last?+last.value:nv(m.baseline),base=nv(m.baseline),tgt=mid({lo:m.targetLo,hi:m.targetHi});
     let pct=isFinite(base)&&isFinite(tgt)&&tgt!==base?(cur-base)/(tgt-base):0;pct=Math.max(0,Math.min(1,pct));
@@ -483,6 +519,22 @@ function renderProgress(){
   document.querySelectorAll('[data-chart]').forEach(el=>{const m=M.find(x=>x.id===el.dataset.chart),W=el.clientWidth,H=el.clientHeight;el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${chartSVG(m,W,H)}</svg>`});
 }
 $('p-progress').addEventListener('click',e=>{
+  const db=e.target.closest('[data-delbody]');if(db){S.body=(S.body||[]).filter(x=>x.id!==db.dataset.delbody);save();renderProgress();return}
+  if(e.target.closest('#logbody')||e.target.closest('#logbody2')){
+    const last=f=>{const a=bodyOf(f);return a.length?a[a.length-1][f]:''};
+    openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Log Body</h3><button class="r" id="bsave">Save</button></div>
+    <p class="cap">Measurements</p><div class="grp">
+      <div class="fld"><label for="b-d">Date</label><input id="b-d" type="date" value="${iso(today)}"></div>
+      <div class="fld"><label for="b-w">Weight (lb)</label><input id="b-w" inputmode="decimal" placeholder="${esc(last('weight')||'e.g. 180.4')}"></div>
+      <div class="fld"><label for="b-wa">Waist (in)</label><input id="b-wa" inputmode="decimal" placeholder="${esc(last('waist')||'optional')}"></div>
+      <div class="fld"><label for="b-a">Arm (in)</label><input id="b-a" inputmode="decimal" placeholder="${esc(last('arm')||'optional')}"></div></div>
+    <p class="foot">Fill in any or all. Weigh in as often as you like: the app averages your weight for each week. Measure waist at the belly button and arm at the widest point, same time of day each time.</p>`,p=>{
+      setTimeout(()=>p.querySelector('#b-w').focus(),300);
+      p.querySelector('#bsave').onclick=()=>{const v=id=>{const x=parseFloat(p.querySelector(id).value.replace(',','.'));return isFinite(x)&&x>0?x:''};
+        const e={id:uid(),date:p.querySelector('#b-d').value||iso(today),weight:v('#b-w'),waist:v('#b-wa'),arm:v('#b-a')};
+        if(e.weight===''&&e.waist===''&&e.arm===''){p.querySelector('#b-w').focus();return}
+        (S.body=S.body||[]).push(e);save();closeSheet();renderProgress();toast('Saved')}});
+    return}
   const dt=e.target.closest('[data-deltest]');if(dt){S.tests=S.tests.filter(x=>x.id!==dt.dataset.deltest);save();renderProgress();return}
   if(!e.target.closest('#logtest'))return;
   openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Log a Retest</h3><button class="r" id="tsave">Save</button></div>
@@ -568,7 +620,7 @@ $('importfile').onchange=e=>{
     plan.rules=Array.isArray(plan.rules)?plan.rules.map(String):[];
     const hasLogs=Array.isArray(src.sessions)||Array.isArray(src.tests);
     S={...S,plan};
-    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.dayPlan=src.dayPlan||{};S.wkDone=src.wkDone||{};S.restLog=src.restLog||{};S.draft=null}
+    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.dayPlan=src.dayPlan||{};S.wkDone=src.wkDone||{};S.restLog=src.restLog||{};S.body=src.body||[];S.draft=null}
     save();renderAll();show('today');toast(hasLogs?'Backup restored':'Plan imported · your logs were kept');
   };rd.readAsText(f);
 };
