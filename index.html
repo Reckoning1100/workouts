@@ -245,7 +245,7 @@ let today=midnight(new Date());
 let toastT;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>el.hidden=true,2200)}
 
 /* ---------- data (only ever on this device) ---------- */
-const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},dayPlan:{},draft:null});
+const EMPTY=()=>({plan:{start:'',goal:'',activity:{name:'',days:[]},strengthPerWeek:3,manualDays:null,exercises:[],metrics:[],habits:[],rules:[]},sessions:[],tests:[],habitLog:{},actLog:{},dayPlan:{},wkDone:{},restLog:{},draft:null});
 let S;
 try{S=JSON.parse(localStorage.getItem('training-v1'))}catch(e){}
 if(!S||!S.plan)S=EMPTY();
@@ -280,7 +280,7 @@ function nextRetest(){for(let i=0;i<40;i++){const d=new Date(today.getFullYear()
 function dayKind(d){const o=(S.dayPlan||{})[iso(d)];if(o)return o;const i=dow(d),pl=P();return strengthDays().includes(i)?'workout':(pl.activity.days||[]).includes(i)&&pl.activity.name?'bjj':'rest'}
 function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today,st=fromIso(P().start);
   /* a past day in the plan with nothing entered at all (no workout, class, habit or retest) */
-  if(past&&st&&d>=st&&!W&&!B&&!(S.habitLog[k]||[]).length&&!S.tests.some(t=>t.date===k))return 'nd';
+  if(past&&st&&d>=st&&!W&&!B&&!(S.habitLog[k]||[]).length&&!(S.restLog||{})[k]&&!S.tests.some(t=>t.date===k))return 'nd';
   let c=(W?'w ':'')+(B?'b ':'');if(!W&&!B){if(kind==='workout')c+=past?'mw':'pw';else if(kind==='bjj')c+=past?'mb':'pb'}return c}
 const strengthDays=()=>Array.isArray(P().manualDays)?P().manualDays:suggestedDays();
 
@@ -345,14 +345,14 @@ $('p-today').addEventListener('input',e=>{const t=e.target.closest('[data-act]')
 
 /* ---------- OVERVIEW ---------- */
 let calM=null;
-const sessionDays=()=>new Set(S.sessions.map(s=>s.date));
+const sessionDays=()=>new Set([...S.sessions.map(s=>s.date),...Object.keys(S.wkDone||{})]);
 const actDays=()=>new Set(Object.keys(S.actLog||{}));
 function weekRange(w){const s=fromIso(P().start);const a=new Date(s.getFullYear(),s.getMonth(),s.getDate()+(w-1)*7);return[a,new Date(a.getFullYear(),a.getMonth(),a.getDate()+7)]}
 function statsForWeek(w){
   const [a,z]=weekRange(w),sd=new Set(strengthDays()),ad=new Set(P().activity.days||[]),ses=sessionDays(),act=actDays();
   let pw=0,pb=0,dw=0,db=0,hb=0,days=0;
   for(let d=new Date(a);d<z;d.setDate(d.getDate()+1)){const k=iso(d),kd=dayKind(d);if(kd==='workout')pw++;if(kd==='bjj')pb++;if(d<=today){days++;if(ses.has(k))dw++;if(act.has(k))db++;if((S.habitLog[k]||[]).length)hb++}}
-  return{pw,pb,dw:S.sessions.filter(s=>{const d=fromIso(s.date);return d>=a&&d<z}).length,db,hb,days};
+  return{pw,pb,dw:[...sessionDays()].filter(k=>{const d=fromIso(k);return d>=a&&d<z}).length,db,hb,days};
 }
 function renderOverview(){
   const pl=P(),w=weekNo(),tw=totalWeeks();
@@ -371,9 +371,9 @@ function renderOverview(){
   const cm=calM||new Date(today.getFullYear(),today.getMonth(),1),y=cm.getFullYear(),m=cm.getMonth(),first=new Date(y,m,1),lead=dow(first),dim=new Date(y,m+1,0).getDate();
   const sd=new Set(strengthDays()),ad=new Set(pl.activity.days||[]),ses=sessionDays(),act=actDays(),st=fromIso(pl.start),gl=fromIso(pl.goal);
   let cells='';for(let i=0;i<lead;i++)cells+='<div class="cd out"></div>';
-  for(let dd=1;dd<=dim;dd++){const d=new Date(y,m,dd),k=iso(d),i=dow(d),inP=d>=st&&(!gl||d<=gl),past=d<today;
+  for(let dd=1;dd<=dim;dd++){const d=new Date(y,m,dd),k=iso(d),i=dow(d),inP=d>=st&&(!gl||d<=gl),past=d<today,logged=sessionDays().has(k)||!!(S.actLog||{})[k];
     const H=(S.habitLog[k]||[]).length>0,ov=!!(S.dayPlan||{})[k];
-    cells+=`<div class="cd ${inP?dayClass(d):''} ${isRetest(d)?'rt':''} ${ov?'ov':''} ${!inP?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
+    cells+=`<div class="cd ${inP||logged?dayClass(d):''} ${isRetest(d)?'rt':''} ${ov?'ov':''} ${!inP&&!logged?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
   h+=`<h2>Calendar</h2><div class="card pad"><div class="calh"><button data-cal="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cal="1" aria-label="Next month">›</button></div>
   <div class="cal">${DN.map(n=>`<div class="h">${n[0]}</div>`).join('')}${cells}</div>
   <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--miss);">Missed workout</span><span style="--c:var(--red)">Nothing logged</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}${pl.retest&&pl.retest.on?'<span style="--c:var(--test)">Retest day</span>':''}</div>
@@ -396,15 +396,27 @@ function renderOverview(){
   $('p-overview').addEventListener('click',e=>{if(fired){e.preventDefault();e.stopPropagation();fired=false}},true);
 }
 function dayMenu(k){
-  const d=fromIso(k),pl=P(),cur=(S.dayPlan||{})[k],kind=dayKind(d),an=pl.activity.name||'Other training',past=d<=today,bd=!!(S.actLog||{})[k];
-  const opt=(v,label,col)=>`<button data-k="${v}"><i style="--c:${col}"></i><span>${label}</span>${kind===v?'<span class="ck">✓</span>':''}</button>`;
-  $('daybox').innerHTML=`<div class="g"><div class="t">${fmtD(d,true)}</div>${opt('workout','Workout','var(--green)')}${pl.activity.name?opt('bjj',esc(an),'var(--bjj)'):''}${opt('rest','Rest','var(--cell2);box-shadow:inset 0 0 0 1.5px var(--sep)')}${cur?'<button data-k="usual"><i style="--c:transparent;border:2px dashed var(--sep)"></i><span>Use usual schedule</span></button>':''}</div>
-  ${past&&pl.activity.name?`<div class="g"><button data-bd><i style="--c:${bd?'var(--bjj)':'transparent'};border:2px solid var(--bjj)"></i><span>${esc(an)} ${bd?'done ✓':'done?'}</span><span class="ck" style="color:var(--mute);font-weight:500;font-size:14px">${bd?'Tap to undo':'Tap to mark'}</span></button></div>`:''}
-  <div class="g"><button class="cx" data-x>Cancel</button></div>`;
+  const d=fromIso(k),pl=P(),cur=(S.dayPlan||{})[k],kind=dayKind(d),an=pl.activity.name||'Other training',past=d<=today;
+  const W=sessionDays().has(k),B=!!(S.actLog||{})[k],R=!!(S.restLog||{})[k];
+  let rows;
+  if(past){ /* today or earlier: record what you actually did (tap again to undo) */
+    const opt=(v,label,col,on)=>`<button data-done="${v}"><i style="--c:${on?col:'transparent'};box-shadow:inset 0 0 0 2px ${col}"></i><span>${label}</span>${on?'<span class="ck">✓ Done</span>':''}</button>`;
+    rows=`<div class="t">${fmtD(d,true)} · what did you do?</div>${opt('workout','Workout','var(--green)',W)}${pl.activity.name?opt('bjj',esc(an),'var(--bjj)',B):''}${opt('rest','Rest day','var(--mute)',R&&!W&&!B)}`;
+  }else{
+    const opt=(v,label,col)=>`<button data-k="${v}"><i style="--c:${col}"></i><span>${label}</span>${kind===v?'<span class="ck">✓</span>':''}</button>`;
+    rows=`<div class="t">${fmtD(d,true)} · plan this day</div>${opt('workout','Workout','var(--green)')}${pl.activity.name?opt('bjj',esc(an),'var(--bjj)'):''}${opt('rest','Rest','var(--cell2);box-shadow:inset 0 0 0 1.5px var(--sep)')}${cur?'<button data-k="usual"><i style="--c:transparent;border:2px dashed var(--sep)"></i><span>Use usual schedule</span></button>':''}`;
+  }
+  $('daybox').innerHTML=`<div class="g">${rows}</div><div class="g"><button class="cx" data-x>Cancel</button></div>`;
   $('daymenu').hidden=false;
   $('daybox').onclick=e=>{const b=e.target.closest('button');if(!b)return;
-    if(b.dataset.k){S.dayPlan=S.dayPlan||{};if(b.dataset.k==='usual')delete S.dayPlan[k];else S.dayPlan[k]=b.dataset.k;save();toast(b.dataset.k==='usual'?'Back to your usual schedule':'Day set to '+(b.dataset.k==='bjj'?an:b.dataset.k))}
-    else if(b.hasAttribute('data-bd')){S.actLog=S.actLog||{};S.actLog[k]?delete S.actLog[k]:S.actLog[k]=true;save()}
+    S.dayPlan=S.dayPlan||{};S.actLog=S.actLog||{};S.wkDone=S.wkDone||{};S.restLog=S.restLog||{};
+    if(b.dataset.k){if(b.dataset.k==='usual')delete S.dayPlan[k];else S.dayPlan[k]=b.dataset.k;save();toast(b.dataset.k==='usual'?'Back to your usual schedule':'Planned: '+(b.dataset.k==='bjj'?an:b.dataset.k))}
+    else if(b.dataset.done){const v=b.dataset.done;
+      if(v!=='rest')delete S.restLog[k];
+      if(v==='bjj'){if(S.actLog[k])delete S.actLog[k];else{S.actLog[k]=true;S.dayPlan[k]='bjj'}toast(S.actLog[k]?an+' logged':an+' removed')}
+      else if(v==='workout'){if(W){delete S.wkDone[k];toast(S.sessions.some(x=>x.date===k)?'Saved sessions stay in the Log':'Workout removed')}else{S.wkDone[k]=true;S.dayPlan[k]='workout';toast('Workout logged')}}
+      else{if(R){delete S.restLog[k];toast('Rest day removed')}else{delete S.actLog[k];delete S.wkDone[k];S.dayPlan[k]='rest';S.restLog[k]=true;toast('Logged as a rest day')}}
+      save()}
     $('daymenu').hidden=true;renderAll()};
 }
 $('daymenu').addEventListener('click',e=>{if(e.target.id==='daymenu')$('daymenu').hidden=true});
@@ -556,7 +568,7 @@ $('importfile').onchange=e=>{
     plan.rules=Array.isArray(plan.rules)?plan.rules.map(String):[];
     const hasLogs=Array.isArray(src.sessions)||Array.isArray(src.tests);
     S={...S,plan};
-    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.dayPlan=src.dayPlan||{};S.draft=null}
+    if(hasLogs){S.sessions=src.sessions||[];S.tests=src.tests||[];S.habitLog=src.habitLog||{};S.actLog=src.actLog||{};S.dayPlan=src.dayPlan||{};S.wkDone=src.wkDone||{};S.restLog=src.restLog||{};S.draft=null}
     save();renderAll();show('today');toast(hasLogs?'Backup restored':'Plan imported · your logs were kept');
   };rd.readAsText(f);
 };
