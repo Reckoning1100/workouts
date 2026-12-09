@@ -185,7 +185,7 @@ textarea{display:block;width:100%;border:0;background:transparent;outline:0;padd
 <main class="page" id="p-plan" hidden></main>
 
 <nav class="tabbar" id="tabs">
-  <button data-p="today" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Today</button>
+  <button data-p="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>Today</button>
   <button data-p="overview"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/><circle cx="8.5" cy="14" r="1.3" fill="currentColor"/><circle cx="15.5" cy="14" r="1.3" fill="currentColor"/></svg>Overview</button>
   <button data-p="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>Log</button>
   <button data-p="progress"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M5 16l5-5 4 3 6-7"/></svg>Progress</button>
@@ -315,7 +315,7 @@ function statsForWeek(w){
 function renderOverview(){
   const pl=P(),w=weekNo(),tw=totalWeeks();
   let h=`<h1>Overview</h1>`;
-  if(!pl.start){h+=`<p class="sub">See how you've been doing</p><div class="card"><div class="empty">Set your start date in the Plan tab to see your overview.</div></div>`;$('p-overview').innerHTML=h;return}
+  if(!pl.start){h+=`<p class="sub">See how you've been doing</p><div class="card pad"><b>Welcome!</b><p class="small" style="font-size:15px">Set up your plan in the <b>Plan</b> tab (start date, schedule, exercises and targets), or import a plan file there. Your overview fills in as you train.</p><button class="btn" data-go="plan" style="margin-top:10px">Set up my plan</button></div>`;$('p-overview').innerHTML=h;return}
   const pct=tw?Math.max(0,Math.min(1,(w-1+dow(today)/7)/tw)):0;
   h+=`<p class="sub">${w<1?'Starts '+fmtD(fromIso(pl.start)):`Week <b>${Math.min(w,tw)}</b> of ${tw} · ${Math.round(pct*100)}% of the way`}</p>`;
   /* this week + totals */
@@ -500,8 +500,8 @@ let after=null;
 function openSheet(html,init){$('panel').innerHTML=html;$('sheet').hidden=false;$('panel').scrollTop=0;init&&init($('panel'))}
 function closeSheet(){$('sheet').hidden=true;$('panel').innerHTML=''}
 $('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
-let page='today';try{const p=localStorage.getItem('training-page');if(['today','overview','log','progress','plan'].includes(p))page=p}catch(e){}
-function show(p){page=p;try{localStorage.setItem('training-page',p)}catch(e){}document.querySelectorAll('main.page').forEach(m=>m.hidden=m.id!=='p-'+p);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderAll();window.scrollTo(0,0)}
+let page='overview'; /* the app always opens on Overview */
+function show(p){page=p;document.querySelectorAll('main.page').forEach(m=>m.hidden=m.id!=='p-'+p);document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));renderAll();window.scrollTo(0,0)}
 $('tabs').onclick=e=>{const b=e.target.closest('[data-p]');if(b)show(b.dataset.p)};
 function renderAll(){({today:renderToday,overview:renderOverview,log:renderLog,progress:renderProgress,plan:renderPlan})[page]()}
 function tick(){const t=midnight(new Date());if(+t!==+today){today=t;renderAll()}}
