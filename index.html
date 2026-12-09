@@ -21,7 +21,7 @@
 --ink:light-dark(#000000,#ffffff);--mute:light-dark(#6e6e73,#8e8e93);--sep:light-dark(#d1d1d6,#38383a);
 --accent:light-dark(#3a4ee0,#6f7dff);--accent-soft:light-dark(#e7e9fd,#1d2150);
 --green:light-dark(#1f9d55,#32d74b);--green-soft:light-dark(#dff5e7,#123a1e);--amber:light-dark(#b97800,#ffd60a);--red:light-dark(#d70015,#ff453a);
---bjj:light-dark(#0a74e8,#409cff);--bjj-soft:light-dark(#e1efff,#0f2a4a);--miss:light-dark(#fde3e1,#3b1613);--bar:light-dark(rgba(249,249,249,.92),rgba(22,22,22,.92))}
+--bjj:light-dark(#0a74e8,#409cff);--bjj-soft:light-dark(#e1efff,#0f2a4a);--test:light-dark(#8a3ffc,#b07cff);--miss:light-dark(#fde3e1,#3b1613);--bar:light-dark(rgba(249,249,249,.92),rgba(22,22,22,.92))}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 [hidden]{display:none!important}
@@ -62,6 +62,9 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .day.dw.db{background:linear-gradient(135deg,var(--green) 50%,var(--bjj) 50%)}
 .day.mw{background:var(--miss);color:var(--red)}.day.mw b{color:var(--red)}
 .day.nd{background:var(--red);color:#fff}.day.nd b{color:#fff}
+.day.rt{box-shadow:inset 0 0 0 2.5px var(--test)}
+.tip.rt{background:light-dark(#f1e8ff,#2a1748)}.tip.rt b{color:var(--test)}
+.tip.rt button{margin-left:auto;flex:none;color:#fff;background:var(--test);border-radius:10px;padding:0 12px;min-height:34px;font-weight:700;font-size:14px}
 .day.today{outline:2px solid var(--accent);outline-offset:-2px}
 .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:13px;color:var(--mute)}
 .legend span.nod::before{display:none}
@@ -128,6 +131,9 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .cd.pb{background:var(--bjj-soft);color:var(--bjj)}
 .cd.mw{background:var(--miss);color:var(--red)}
 .cd.nd{background:var(--red);color:#fff}
+.cd.rt{box-shadow:inset 0 0 0 2.5px var(--test)}
+.cd.rt::before{content:"T";position:absolute;top:2px;left:5px;font-size:9px;font-weight:800;color:var(--test)}
+.cd.rt.w::before,.cd.rt.b::before,.cd.rt.nd::before{color:#fff}
 .cd.mb{background:var(--bjj-soft);color:var(--bjj);opacity:.55}
 .cd.ov::after{content:"";position:absolute;top:4px;right:4px;width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.6}
 .cd.w{background:var(--green);color:#fff}
@@ -268,6 +274,9 @@ function suggestedDays(){
   const combos=(arr,k,st=0,cur=[])=>{if(cur.length===k){const g=cur.map((d,i)=>((cur[(i+1)%k]-d+7)%7)||7),mg=Math.min(...g),adj=cur.filter(d=>act.has((d+6)%7)||act.has((d+1)%7)).length,sc=mg*10-adj;if(sc>bs){bs=sc;best=cur.slice()}return}for(let i=st;i<arr.length;i++){cur.push(arr[i]);combos(arr,k,i+1,cur);cur.pop()}};
   combos(free,n);return best||[];
 }
+/* retest days: the first chosen weekday of each month, inside the plan dates */
+function isRetest(d){const r=P().retest;if(!r||!r.on)return false;const st=fromIso(P().start),gl=fromIso(P().goal);if(st&&d<st)return false;if(gl&&d>gl)return false;return dow(d)===+r.weekday&&d.getDate()<=7}
+function nextRetest(){for(let i=0;i<40;i++){const d=new Date(today.getFullYear(),today.getMonth(),today.getDate()+i);if(isRetest(d))return d}return null}
 function dayKind(d){const o=(S.dayPlan||{})[iso(d)];if(o)return o;const i=dow(d),pl=P();return strengthDays().includes(i)?'workout':(pl.activity.days||[]).includes(i)&&pl.activity.name?'bjj':'rest'}
 function dayClass(d){const k=iso(d),W=sessionDays().has(k),B=!!(S.actLog||{})[k],kind=dayKind(d),past=d<today,st=fromIso(P().start);
   /* a past day in the plan with nothing entered at all (no workout, class, habit or retest) */
@@ -294,8 +303,9 @@ function renderToday(){
   if(w<1)h+=`<div class="tip"><b>Starts</b>Your plan starts ${fmtD(fromIso(pl.start))}.</div>`;
   /* week strip */
   const mon=new Date(today.getFullYear(),today.getMonth(),today.getDate()-d);
-  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);const dc=dayClass(dd).replace(/\bw\b/,'dw').replace(/\bb\b/,'db').replace('mb','pb');return`<div class="day ${dc} ${i===d?'today':''}">${n[0]}<b>${dd.getDate()}</b></div>`}).join('')}</div>
+  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);const dc=dayClass(dd).replace(/\bw\b/,'dw').replace(/\bb\b/,'db').replace('mb','pb');return`<div class="day ${dc} ${isRetest(dd)?'rt':''} ${i===d?'today':''}">${n[0]}<b>${dd.getDate()}</b></div>`}).join('')}</div>
   <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--sep)">Rest</span><span class="nod">Solid = done · light = planned</span></div>`;
+  if(isRetest(today))h+=`<div class="tip rt" style="align-items:center"><b>Retest day</b><span>Test while you're fresh, at the start of the session.</span><button data-go="progress" data-test>Log</button></div>`;
   /* session */
   const items=todaysItems(),dr=draft();
   h+=`<h2>${kind==='strength'?'Strength session':kind==='activity'?esc(pl.activity.name)+' day':'Rest day'}<span class="pill ${kind==='strength'?'':'m'}">${kind==='strength'?'Planned today':'Optional'}</span></h2>`;
@@ -312,6 +322,7 @@ function renderToday(){
   if(pl.habits.length||pl.activity.name){const t=iso(today),on=new Set(S.habitLog[t]||[]);S.actLog=S.actLog||{};
     h+=`<h2>Daily</h2><div class="card">${pl.activity.name?`<button class="hab act ${S.actLog[t]?'on':''}" data-actdone><i></i><span>${esc(pl.activity.name)} done today</span><span class="s">${act.has(d)?'Planned':'Not planned'}</span></button>`:''}${pl.habits.map(hb=>`<button class="hab ${on.has(hb.id)?'on':''}" data-hab="${hb.id}"><i></i><span>${esc(hb.name)}</span><span class="s">${streak(hb.id)} day streak</span></button>`).join('')}</div>`}
   /* next milestone + tip */
+  const nr=nextRetest();if(nr&&+nr!==+today)h+=`<div class="tip rt"><b>Retest</b>Next retest day: ${fmtD(nr)}</div>`;
   const nm=nextMilestone();if(nm)h+=`<div class="tip"><b>Next</b>${esc(nm.metric.name)}: ${esc(rng(nm.m.lo,nm.m.hi))} ${esc(nm.metric.unit||'')} by ${fmtD(fromIso(nm.m.date))}</div>`;
   if(pl.rules.length){const r=pl.rules[(today.getDate()+w)%pl.rules.length];h+=`<div class="tip"><b>Tip</b>${esc(r)}</div>`}
   $('p-today').innerHTML=h;
@@ -324,7 +335,7 @@ function finishSession(silent){
   S.sessions.push({id:uid(),date:dr.date,week:w,items});S.draft=null;save();if(!silent)toast('Session saved');return true;
 }
 $('p-today').addEventListener('click',e=>{
-  const g=e.target.closest('[data-go]');if(g)return show(g.dataset.go);
+  const g=e.target.closest('[data-go]');if(g){show(g.dataset.go);if(g.hasAttribute('data-test'))setTimeout(()=>$('logtest')?.click(),50);return}
   const t=e.target.closest('[data-tick]');if(t){const dr=draft(),a=dr.sets[t.dataset.tick]=dr.sets[t.dataset.tick]||[],i=+t.dataset.i;a[i]=a[i]||{};a[i].done=!a[i].done;save();renderToday();try{navigator.vibrate?.(10)}catch(x){}return}
   if(e.target.closest('#finish')){if(finishSession())renderToday();return}
   if(e.target.closest('[data-actdone]')){const k=iso(today);S.actLog=S.actLog||{};S.actLog[k]?delete S.actLog[k]:S.actLog[k]=true;save();renderToday();return}
@@ -362,10 +373,10 @@ function renderOverview(){
   let cells='';for(let i=0;i<lead;i++)cells+='<div class="cd out"></div>';
   for(let dd=1;dd<=dim;dd++){const d=new Date(y,m,dd),k=iso(d),i=dow(d),inP=d>=st&&(!gl||d<=gl),past=d<today;
     const H=(S.habitLog[k]||[]).length>0,ov=!!(S.dayPlan||{})[k];
-    cells+=`<div class="cd ${inP?dayClass(d):''} ${ov?'ov':''} ${!inP?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
+    cells+=`<div class="cd ${inP?dayClass(d):''} ${isRetest(d)?'rt':''} ${ov?'ov':''} ${!inP?'pre':''} ${+d===+today?'today':''}" data-date="${k}"><span>${dd}</span><span class="mk">${H?'<i class="hb"></i>':''}</span></div>`}
   h+=`<h2>Calendar</h2><div class="card pad"><div class="calh"><button data-cal="-1" aria-label="Previous month">‹</button><b>${first.toLocaleDateString('en-US',{month:'long',year:'numeric'})}</b><button data-cal="1" aria-label="Next month">›</button></div>
   <div class="cal">${DN.map(n=>`<div class="h">${n[0]}</div>`).join('')}${cells}</div>
-  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--miss);">Missed workout</span><span style="--c:var(--red)">Nothing logged</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}</div>
+  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--miss);">Missed workout</span><span style="--c:var(--red)">Nothing logged</span>${pl.habits.length?'<span style="--c:var(--amber)">Daily habit</span>':''}${pl.retest&&pl.retest.on?'<span style="--c:var(--test)">Retest day</span>':''}</div>
   <p class="small" style="margin:6px 0 0">Solid = done · light = planned. <b>Hold a day</b> to set it to workout, ${pl.activity.name?esc(pl.activity.name)+', ':''}or rest.</p></div>`;
   /* weeks */
   if(w>=1){const rows=[];for(let k=Math.min(w,tw||w);k>=1&&rows.length<10;k--){const s=statsForWeek(k);rows.push(`<div class="wkrow"><b>Wk ${k}</b><span class="dots">${Array.from({length:Math.max(s.pw,s.dw)},(_,i)=>`<i class="${i<s.dw?'w':'p'}"></i>`).join('')}${pl.activity.name?Array.from({length:s.db},()=>'<i class="b"></i>').join(''):''}</span><span class="small">${s.dw}/${s.pw}${pl.activity.name?' · '+s.db+' '+esc(pl.activity.name):''}</span></div>`)}
@@ -479,6 +490,7 @@ function renderPlan(){
   h+=pl.exercises.length?pl.exercises.map(ex=>`<div class="card pad"><div class="exh"><b>${esc(ex.name)}</b><button class="lk" data-edit="ex:${ex.id}" style="color:var(--accent);font-weight:600;font-size:15px">Edit</button></div>${(ex.phases||[]).map(p=>`<div class="ph ${w>=(+p.from||1)&&w<=(+p.to||999)?'now':''}"><span class="w">Wk ${esc(p.from||1)}${p.to?'–'+esc(p.to):'+'}</span><span class="p">${esc(prescText(p,+p.from||1))}${+p.inc?` (+${esc(p.inc)}/wk)`:''}${p.note?`<br><span class="small">${esc(p.note)}</span>`:''}</span></div>`).join('')||'<p class="small">No phases yet.</p>'}</div>`).join(''):`<div class="card"><div class="empty">Add each exercise with its phases: which weeks, sets, reps or seconds, and how much to add each week.</div></div>`;
   h+=`<h2>Metrics & targets<button class="lk" data-edit="met:new">Add</button></h2>`;
   h+=pl.metrics.length?`<div class="card">${pl.metrics.map(m=>`<button class="row" style="width:100%;text-align:left" data-edit="met:${m.id}"><span class="l"><b>${esc(m.name)}</b><br><span class="small">${(m.milestones||[]).length} milestone${(m.milestones||[]).length===1?'':'s'}</span></span><span class="v">${esc(m.baseline)} → ${esc(rng(m.targetLo,m.targetHi))} ${esc(m.unit||'')}</span></button>`).join('')}</div>`:`<div class="card"><div class="empty">Track anything you want to improve, like a max-rep test, a timed hold or your bodyweight, with a starting value, a target and milestones.</div></div>`;
+  h+=`<h2>Retest days<button class="lk" data-edit="retest">Edit</button></h2><div class="card"><div class="row"><span class="l">${pl.retest&&pl.retest.on?'First '+['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][+pl.retest.weekday]+' of every month':'Off'}</span><span class="v">${pl.retest&&pl.retest.on&&nextRetest()?'Next: '+shortD(nextRetest()):''}</span></div></div>`;
   h+=`<h2>Daily habits<button class="lk" data-edit="habits">Edit</button></h2><div class="card">${pl.habits.length?pl.habits.map(x=>`<div class="row"><span class="l">${esc(x.name)}</span></div>`).join(''):'<div class="empty">Daily check-offs, like a step goal.</div>'}</div>`;
   h+=`<h2>Rules & tips<button class="lk" data-edit="rules">Edit</button></h2><div class="card pad">${pl.rules.length?`<ul class="rules" style="margin:0;padding-left:20px">${pl.rules.map(r=>`<li>${esc(r)}</li>`).join('')}</ul>`:'<div class="empty" style="padding:8px">Your own training rules, shown as tips on the Today tab.</div>'}</div>`;
   h+=`<h2>Your data</h2><div class="card"><button class="row" style="width:100%;color:var(--accent);font-weight:600" id="export">Export backup (.json)</button><button class="row" style="width:100%;color:var(--accent);font-weight:600" id="import">Import plan or backup</button><button class="row" style="width:100%;color:var(--red)" id="wipe">Erase everything</button></div><p class="small" style="margin:8px 4px">Everything is saved only on this phone. Export a backup now and then so nothing gets lost.</p>`;
@@ -523,6 +535,7 @@ function editor(kind){
       draw(pn);pn.querySelector('#mss').onclick=e=>{if(e.target.closest('#addms')){read(pn);ms.push({date:'',lo:'',hi:'',label:''});draw(pn)}const r=e.target.closest('[data-rmms]');if(r){read(pn);ms.splice(+r.dataset.rmms,1);draw(pn)}};
       const dl=pn.querySelector('#delm');if(dl)dl.onclick=()=>{if(!dl.classList.contains('arm')){dl.classList.add('arm');dl.textContent='Tap again to delete';return}pl.metrics=pl.metrics.filter(x=>x!==m);S.tests=S.tests.filter(t=>t.metric!==m.id);save();closeSheet();renderAll()};
       pn.querySelector('#ok').onclick=()=>{const name=pn.querySelector('#m-n').value.trim();if(!name){pn.querySelector('#m-n').focus();return}read(pn);const d={name,unit:pn.querySelector('#m-u').value.trim(),dir:pn.querySelector('#m-d').value,baseline:pn.querySelector('#m-b').value.trim(),targetLo:pn.querySelector('#m-tl').value.trim(),targetHi:pn.querySelector('#m-th').value.trim(),milestones:ms.filter(x=>x.date)};if(m)Object.assign(m,d);else pl.metrics.push({id:uid(),...d});save();closeSheet();renderAll()}})}
+  if(kind==='retest'){const r=pl.retest||{on:false,weekday:5};return openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Retest Days</h3><button class="r" id="ok">Save</button></div><p class="cap">Monthly retest</p><div class="grp"><div class="fld"><label for="r-on">Retest day</label><select id="r-on"><option value="1" ${r.on?'selected':''}>On</option><option value="0" ${r.on?'':'selected'}>Off</option></select></div><div class="fld"><label for="r-w">First … of each month</label><select id="r-w">${['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'].map((n,i)=>`<option value="${i}" ${+r.weekday===i?'selected':''}>${n}</option>`).join('')}</select></div></div><p class="foot">Retest days get a purple outline on the calendar and a reminder on the Today tab.</p>`,p=>{p.querySelector('#ok').onclick=()=>{pl.retest={on:p.querySelector('#r-on').value==='1',weekday:+p.querySelector('#r-w').value};save();closeSheet();renderAll()}})}
   if(kind==='habits')return openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Daily Habits</h3><button class="r" id="ok">Save</button></div><p class="cap">One per line</p><div class="grp"><textarea id="h-t" placeholder="e.g. Walk 7,000+ steps">${esc(pl.habits.map(x=>x.name).join('\n'))}</textarea></div><p class="foot">Each one gets a daily check-off and a streak on the Today tab.</p>`,p=>{p.querySelector('#ok').onclick=()=>{const names=p.querySelector('#h-t').value.split('\n').map(x=>x.trim()).filter(Boolean);pl.habits=names.map(n=>pl.habits.find(x=>x.name===n)||{id:uid(),name:n});save();closeSheet();renderAll()}});
   if(kind==='rules')return openSheet(`<div class="nav"><button data-close>Cancel</button><h3>Rules & Tips</h3><button class="r" id="ok">Save</button></div><p class="cap">One per line</p><div class="grp"><textarea id="r-t" style="min-height:220px" placeholder="e.g. End every set 1–2 reps before form breaks.">${esc(pl.rules.join('\n'))}</textarea></div>`,p=>{p.querySelector('#ok').onclick=()=>{pl.rules=p.querySelector('#r-t').value.split('\n').map(x=>x.trim()).filter(Boolean);save();closeSheet();renderAll()}});
 }
