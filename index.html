@@ -55,6 +55,8 @@ h2 .lk{font-size:15px;font-weight:600;color:var(--accent)}
 .day b{font-size:16px;color:var(--ink)}
 .day i{width:8px;height:8px;border-radius:50%;background:transparent}
 .day{background:var(--cell)}
+.day[data-date]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:pointer;touch-action:manipulation;transition:transform .12s}
+.day.press{transform:scale(.9)}
 .day.str i{background:var(--green)}.day.act i{background:var(--bjj)}
 .day.pw{background:var(--green-soft);color:var(--green)}.day.pw b{color:var(--green)}
 .day.pb{background:var(--bjj-soft);color:var(--bjj)}.day.pb b{color:var(--bjj)}
@@ -319,8 +321,8 @@ function renderToday(){
   if(w<1)h+=`<div class="tip"><b>Starts</b>Your plan starts ${fmtD(fromIso(pl.start))}.</div>`;
   /* week strip */
   const mon=new Date(today.getFullYear(),today.getMonth(),today.getDate()-d);
-  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);const dc=dayClass(dd).replace(/\bw\b/,'dw').replace(/\bb\b/,'db').replace('mb','pb');return`<div class="day ${dc} ${isRetest(dd)?'rt':''} ${i===d?'today':''}">${n[0]}<b>${dd.getDate()}</b></div>`}).join('')}</div>
-  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--sep)">Rest</span><span class="nod">Solid = done · light = planned</span></div>`;
+  h+=`<div class="strip">${DN.map((n,i)=>{const dd=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+i);const dc=dayClass(dd).replace(/\bw\b/,'dw').replace(/\bb\b/,'db').replace('mb','pb');return`<div class="day ${dc} ${isRetest(dd)?'rt':''} ${i===d?'today':''}" data-date="${iso(dd)}">${n[0]}<b>${dd.getDate()}</b></div>`}).join('')}</div>
+  <div class="legend"><span style="--c:var(--green)">Workout</span>${pl.activity.name?`<span style="--c:var(--bjj)">${esc(pl.activity.name)}</span>`:''}<span style="--c:var(--sep)">Rest</span><span class="nod">Solid = done · light = planned · hold a day to change it</span></div>`;
   if(isRetest(today))h+=`<div class="tip rt" style="align-items:center"><b>Retest day</b><span>Test while you're fresh, at the start of the session.</span><button data-go="progress" data-test>Log</button></div>`;
   /* session */
   const items=todaysItems(),dr=draft();
@@ -401,15 +403,16 @@ function renderOverview(){
   if(pl.metrics.length){h+=`<h2>Targets<button class="lk" data-go="progress">Details</button></h2><div class="card">${pl.metrics.map(m=>{const t=testsOf(m.id),last=t[t.length-1],cur=last?+last.value:nv(m.baseline),base=nv(m.baseline),tgt=mid({lo:m.targetLo,hi:m.targetHi});let p=isFinite(base)&&isFinite(tgt)&&tgt!==base&&isFinite(cur)?(cur-base)/(tgt-base):NaN;p=isFinite(p)?Math.max(0,Math.min(1,p)):null;return`<div class="row"><span class="l">${esc(m.name)}<div class="track" style="margin:6px 0 0;height:6px"><i style="width:${(p||0)*100}%;${p>=1?'background:var(--green)':''}"></i></div></span><span class="v">${isFinite(cur)?esc(cur):'–'} → ${esc(rng(m.targetLo,m.targetHi))||'–'}</span></div>`}).join('')}</div>`}
   $('p-overview').innerHTML=h;
 }
-/* hold a calendar day to choose what it is */
-{
+/* hold a day (Overview calendar or Today week strip) to choose what it is */
+for(const pg of ['p-overview','p-today']){
+  const root=$(pg),sel='.cd[data-date],.day[data-date]';
   let t=null,cell=null,sx=0,sy=0,fired=false;
   const stop=()=>{clearTimeout(t);t=null;if(cell)cell.classList.remove('press');cell=null};
-  $('p-overview').addEventListener('pointerdown',e=>{const c=e.target.closest('.cd[data-date]');if(!c)return;fired=false;cell=c;sx=e.clientX;sy=e.clientY;c.classList.add('press');t=setTimeout(()=>{fired=true;const k=c.dataset.date;stop();try{navigator.vibrate?.(15)}catch(x){}dayMenu(k)},450)});
-  ['pointerup','pointercancel','pointerleave'].forEach(ev=>$('p-overview').addEventListener(ev,stop));
-  $('p-overview').addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))stop()});
-  $('p-overview').addEventListener('contextmenu',e=>{if(e.target.closest('.cd'))e.preventDefault()});
-  $('p-overview').addEventListener('click',e=>{if(fired){e.preventDefault();e.stopPropagation();fired=false}},true);
+  root.addEventListener('pointerdown',e=>{fired=false;const c=e.target.closest(sel);if(!c)return;cell=c;sx=e.clientX;sy=e.clientY;c.classList.add('press');t=setTimeout(()=>{fired=true;const k=c.dataset.date;stop();try{navigator.vibrate?.(15)}catch(x){}dayMenu(k)},450)});
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>root.addEventListener(ev,stop));
+  root.addEventListener('pointermove',e=>{if(t&&(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10))stop()});
+  root.addEventListener('contextmenu',e=>{if(e.target.closest(sel))e.preventDefault()});
+  root.addEventListener('click',e=>{if(fired){e.preventDefault();e.stopPropagation();fired=false}},true);
 }
 function dayMenu(k){
   const d=fromIso(k),pl=P(),cur=(S.dayPlan||{})[k],kind=dayKind(d),an=pl.activity.name||'Other training',past=d<=today;
